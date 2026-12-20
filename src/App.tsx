@@ -159,14 +159,17 @@ function useImageWidth(src: string, containerRef: RefObject<HTMLElement | null>)
   return imageWidth;
 }
 
-function useStaggeredReveal(count: number, threshold = 0.12) {
+function useStaggeredReveal(count: number, threshold = 0) {
   const containerRef = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(false);
   void count;
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || !('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -174,10 +177,16 @@ function useStaggeredReveal(count: number, threshold = 0.12) {
           observer.disconnect();
         }
       },
-      { threshold },
+      { threshold, rootMargin: '0px 0px -5% 0px' },
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    // Mobile-first safety net: content must never stay hidden waiting on an
+    // observer. If it has not fired shortly after mount, show everything.
+    const failsafe = window.setTimeout(() => setVisible(true), 900);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(failsafe);
+    };
   }, [threshold]);
 
   const getAnimStyle = useCallback(
@@ -540,10 +549,17 @@ function Site({
             io.unobserve(e.target);
           }
         }),
-      { threshold: 0.12 },
+      { threshold: 0, rootMargin: '0px 0px -5% 0px' },
     );
     els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const failsafe = window.setTimeout(
+      () => document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in')),
+      1200,
+    );
+    return () => {
+      io.disconnect();
+      window.clearTimeout(failsafe);
+    };
   }, [page]);
 
   const jumpToService = useCallback((idx: number) => {

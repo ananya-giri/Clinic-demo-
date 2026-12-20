@@ -81,11 +81,10 @@
   transform: translateX(-130%); transition: transform 0.9s ease;
 }
 .shine:hover::before { transform: translateX(130%); }
-.reveal { opacity: 0; transform: translateY(28px); }
-.reveal.in {
-  opacity: 1; transform: none;
-  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1), transform 0.75s cubic-bezier(0.16,1,0.3,1);
-}
+/* Content is visible by default; the reveal only animates it in.
+   Hidden-by-default is what made text vanish on tall mobile pages. */
+.reveal { opacity: 1; }
+.reveal.in { animation: fadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes pageEnter {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
