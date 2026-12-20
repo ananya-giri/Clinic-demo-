@@ -481,7 +481,7 @@ function Navbar({
           <button
             type="button"
             onClick={onOpenBooking}
-            className="rounded-full bg-[#0C232C] px-5 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] hover:bg-[#1D7A8A]"
+            className="jiggle rounded-full bg-[#0C232C] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#1D7A8A]"
           >
             Book Appointment
           </button>
@@ -561,7 +561,7 @@ function Navbar({
                   setOpen(false);
                   onOpenBooking();
                 }}
-                className="block w-full rounded-full bg-[#0C232C] px-6 py-4 text-center text-sm font-bold text-white transition-colors hover:bg-[#1D7A8A]"
+                className="jiggle block w-full rounded-full bg-[#0C232C] px-6 py-4 text-center text-sm font-bold text-white transition-colors hover:bg-[#1D7A8A]"
               >
                 Book Appointment
               </button>
@@ -1191,7 +1191,7 @@ function BookPage({ onOpenBooking }: { onOpenBooking: () => void }) {
             <button
               type="button"
               onClick={onOpenBooking}
-              className="mt-6 w-full rounded-full bg-[#0C232C] px-6 py-4 text-base font-bold text-white transition-all hover:scale-[1.01] hover:bg-[#1D7A8A]"
+              className="jiggle mt-6 w-full rounded-full bg-[#0C232C] px-6 py-4 text-base font-bold text-white transition-colors hover:bg-[#1D7A8A]"
             >
               Book Appointment
             </button>
