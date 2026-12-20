@@ -287,19 +287,28 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
 /* Navbar                                                              */
 /* ------------------------------------------------------------------ */
 
-const NAV_LINKS = [
-  { label: 'Home', target: 'home' },
-  { label: 'Gallery', target: 'services' },
-  { label: '6 Services', target: 'growth-services' },
-  { label: 'Implants', target: 'about' },
-  { label: 'Contact', target: 'contact' },
-] as const;
+type Page = 'home' | 'treatments' | 'implants' | 'book';
+
+const NAV_LINKS: { label: string; page: Page }[] = [
+  { label: 'Home', page: 'home' },
+  { label: 'Treatments', page: 'treatments' },
+  { label: 'Implants', page: 'implants' },
+  { label: 'Book', page: 'book' },
+];
 
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 }
 
-function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
+function Navbar({
+  page,
+  navigate,
+  onOpenBooking,
+}: {
+  page: Page;
+  navigate: (p: Page) => void;
+  onOpenBooking: () => void;
+}) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -309,9 +318,9 @@ function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
     };
   }, [open]);
 
-  const go = (target: string) => {
+  const go = (p: Page) => {
     setOpen(false);
-    window.setTimeout(() => scrollToId(target), 60);
+    navigate(p);
   };
 
   return (
@@ -319,7 +328,7 @@ function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
       <header className="fixed left-0 right-0 top-0 z-50 flex items-center justify-between border-b border-black/5 bg-white/85 px-4 py-2.5 backdrop-blur-md md:px-6 md:py-3">
         <button
           type="button"
-          onClick={() => scrollToId('home')}
+          onClick={() => navigate('home')}
           className="flex items-center gap-2.5 text-left"
           aria-label="Dr. Vedanti Dental Clinic home"
         >
@@ -341,8 +350,12 @@ function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
             <button
               key={link.label}
               type="button"
-              onClick={() => scrollToId(link.target)}
-              className="text-sm font-semibold text-slate-600 transition-colors hover:text-[#0E1F26]"
+              onClick={() => navigate(link.page)}
+              className={`text-sm font-semibold transition-colors hover:text-[#0E1F26] ${
+                page === link.page
+                  ? 'text-[#0E1F26] underline decoration-[#1D7A8A] decoration-2 underline-offset-4'
+                  : 'text-slate-600'
+              }`}
             >
               {link.label}
             </button>
@@ -407,7 +420,7 @@ function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
               <button
                 key={link.label}
                 type="button"
-                onClick={() => go(link.target)}
+                onClick={() => go(link.page)}
                 style={{ transitionDelay: open ? `${80 + i * 50}ms` : '0ms' }}
                 className={`text-left text-3xl font-extrabold text-[#0E1F26] transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] hover:text-[#1D7A8A] ${
                   open ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
@@ -447,8 +460,17 @@ function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
 /* App                                                                 */
 /* ------------------------------------------------------------------ */
 
-export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+function Site({
+  page,
+  navigate,
+  showSplash,
+  setShowSplash,
+}: {
+  page: Page;
+  navigate: (p: Page) => void;
+  showSplash: boolean;
+  setShowSplash: (v: boolean) => void;
+}) {
   const [activeServiceIdx, setActiveServiceIdx] = useState(0);
   const [bookingOpen, setBookingOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -490,10 +512,11 @@ export default function App() {
   return (
     <div className="bg-white">
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
-      <Navbar onOpenBooking={() => setBookingOpen(true)} />
+      <Navbar page={page} navigate={navigate} onOpenBooking={() => setBookingOpen(true)} />
       <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-      {/* ---------------- Section 1 — Hero ---------------- */}
+      {/* ---------------- Page 1 — Home ---------------- */}
+      {page === 'home' && (
       <section
         id="home"
         ref={setSection1}
@@ -574,6 +597,15 @@ export default function App() {
         </MaskedCard>
       </section>
 
+      )}
+      {page === 'home' && (
+        <NextPage label="See treatments & 6 services" onClick={() => navigate('treatments')} />
+      )}
+
+      {/* ---------------- Page 2 — Treatments ---------------- */}
+      {page === 'treatments' && (
+      <>
+      <PageHead eyebrow="Treatments · Smile Gallery" title="Smile makeover, built around you." />
       {/* ---------------- Section 2 — Smile Gallery & 6 Services Bar ---------------- */}
       <section
         id="services"
@@ -718,6 +750,14 @@ export default function App() {
         onOpenBooking={() => setBookingOpen(true)}
       />
 
+      <NextPage label="Explore implant dentistry" onClick={() => navigate('implants')} />
+      </>
+      )}
+
+      {/* ---------------- Page 3 — Implants ---------------- */}
+      {page === 'implants' && (
+      <>
+      <PageHead eyebrow="Implant Centre · Vatva" title="Implant dentistry, done gently." />
       {/* ---------------- Section 3 — Implant Dentistry ---------------- */}
       <section
         id="about"
@@ -831,6 +871,13 @@ export default function App() {
         </div>
       </section>
 
+      <NextPage label="Book your appointment" onClick={() => navigate('book')} />
+      </>
+      )}
+
+      {/* ---------------- Page 4 — Book ---------------- */}
+      {page === 'book' && <BookPage onOpenBooking={() => setBookingOpen(true)} />}
+
       {/* ---------------- Footer / Contact ---------------- */}
       <footer id="contact" className="px-3 pb-4 pt-1.5 md:px-5 md:pb-6 md:pt-2">
         <div className="rounded-xl bg-[#0C232C] p-6 text-white md:rounded-2xl md:p-10">
@@ -900,5 +947,137 @@ export default function App() {
         </p>
       </footer>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page furniture + Book page + hash router                            */
+/* ------------------------------------------------------------------ */
+
+function PageHead({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <header className="px-5 pb-2 pt-28 text-center md:pt-32">
+      <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">{eyebrow}</p>
+      <h1 className="mx-auto mt-3 max-w-3xl text-[clamp(2.2rem,6vw,4rem)] font-bold leading-[0.95] tracking-tight text-[#0E1F26]">
+        {title}
+      </h1>
+    </header>
+  );
+}
+
+function NextPage({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <div className="px-3 pb-1.5 pt-1.5 md:px-5 md:pb-2 md:pt-2">
+      <button
+        type="button"
+        onClick={onClick}
+        className="group flex w-full items-center justify-between rounded-xl bg-[#0C232C] px-6 py-6 text-left text-white transition-all hover:bg-[#1D7A8A] md:rounded-2xl md:px-8"
+      >
+        <span className="text-xl font-bold md:text-3xl">{label}</span>
+        <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-white text-lg transition-transform group-hover:translate-x-1 md:h-14 md:w-14">
+          →
+        </span>
+      </button>
+    </div>
+  );
+}
+
+function BookPage({ onOpenBooking }: { onOpenBooking: () => void }) {
+  return (
+    <>
+      <PageHead eyebrow="Book · Vatva" title="Your slot is 30 seconds away." />
+      <section className="px-3 pb-2 pt-4 md:px-5">
+        <div className="grid gap-1.5 md:grid-cols-2 md:gap-2">
+          <div className="rounded-xl bg-stone-50 p-6 md:rounded-2xl md:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+              Dr. Vedanti Dental Clinic &amp; Implant Centre
+            </p>
+            <p className="mt-3 text-2xl font-bold leading-tight text-[#0E1F26] md:text-3xl">
+              {CLINIC_INFO.rating} ★ · {CLINIC_INFO.reviewCount} Google Reviews
+            </p>
+            <p className="mt-2 text-sm font-semibold text-slate-600">
+              Trusted Dentist in Vatva · Get Patients · Grow Trust · Manage Seamlessly
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <a
+                href={CLINIC_INFO.phoneHref}
+                className="rounded-full border border-black px-6 py-3 text-sm font-semibold transition-colors hover:bg-black hover:text-white"
+              >
+                ☎ {CLINIC_INFO.phoneDisplay}
+              </a>
+              <a
+                href={DEFAULT_WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-[#0C232C] px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-[#1D7A8A]"
+              >
+                Book on WhatsApp
+              </a>
+            </div>
+          </div>
+          <div className="rounded-xl bg-zinc-200 p-6 md:rounded-2xl md:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+              What happens next
+            </p>
+            <ol className="mt-4 space-y-3 text-sm font-semibold leading-relaxed text-[#0E1F26]">
+              <li>1 · Pick a treatment, day and time — under 30 seconds, 24/7.</li>
+              <li>2 · WhatsApp confirmation lands instantly, with a 24-hour reminder.</li>
+              <li>3 · Visit the clinic — your enquiry is already tracked, nothing lost.</li>
+              <li>4 · Automatic 6-month recall keeps your smile on schedule.</li>
+            </ol>
+            <button
+              type="button"
+              onClick={onOpenBooking}
+              className="mt-6 w-full rounded-full bg-[#0C232C] px-6 py-4 text-base font-bold text-white transition-all hover:scale-[1.01] hover:bg-[#1D7A8A]"
+            >
+              Book Appointment
+            </button>
+            <p className="mt-3 text-center text-xs font-medium text-slate-500">
+              Free consultation · instant booking
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function pageFromHash(): Page {
+  const h = window.location.hash.replace('#/', '').replace('#', '');
+  return h === 'treatments' || h === 'implants' || h === 'book' ? h : 'home';
+}
+
+export default function App() {
+  const [page, setPage] = useState<Page>(() =>
+    typeof window === 'undefined' ? 'home' : pageFromHash(),
+  );
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    const onHash = () => {
+      setPage(pageFromHash());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const navigate = useCallback((p: Page) => {
+    const target = p === 'home' ? '#/' : `#/${p}`;
+    if (window.location.hash === target) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.location.hash = target;
+    }
+  }, []);
+
+  return (
+    <Site
+      key={page}
+      page={page}
+      navigate={navigate}
+      showSplash={showSplash}
+      setShowSplash={setShowSplash}
+    />
   );
 }
