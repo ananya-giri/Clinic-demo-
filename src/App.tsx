@@ -1070,7 +1070,8 @@ function Site({
                 href={DEFAULT_WHATSAPP_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full bg-[#1D7A8A] px-6 py-3 text-sm font-bold text-white transition-transform hover:scale-105 hover:bg-[#2393A6]"
+                style={{ animationDelay: '1.6s' }}
+                className="jiggle rounded-full bg-[#1D7A8A] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#2393A6]"
               >
                 Book on WhatsApp
               </a>
@@ -1159,7 +1160,8 @@ function BookPage({ onOpenBooking }: { onOpenBooking: () => void }) {
                 href={DEFAULT_WHATSAPP_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full bg-[#0C232C] px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-[#1D7A8A]"
+                style={{ animationDelay: '1.6s' }}
+                className="jiggle rounded-full bg-[#0C232C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1D7A8A]"
               >
                 Book on WhatsApp
               </a>
