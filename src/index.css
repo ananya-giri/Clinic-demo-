@@ -3,14 +3,35 @@
 @tailwind utilities;
 
 @layer base {
-  html, body, #root {
-    height: 100%;
+  html {
+    scroll-behavior: smooth;
+    min-height: 100%;
+  }
+  body, #root {
+    min-height: 100%;
     margin: 0;
     padding: 0;
   }
   body {
-    font-family: 'Open Sauce One', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Open Sauce One', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    color: #0e1f26;
+    background-color: #ffffff;
   }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

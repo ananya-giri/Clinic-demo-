@@ -7,6 +7,10 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { BookingModal } from './components/BookingModal';
+import { GrowthServicesSection } from './components/GrowthServicesSection';
+import { ArrowUpRightIcon, ToothIcon } from './components/Icons';
+import { CLINIC_INFO, DEFAULT_WHATSAPP_URL, GROWTH_SERVICES } from './data/services';
 
 /* ------------------------------------------------------------------ */
 /* Image URLs (exact)                                                  */
@@ -31,16 +35,7 @@ const SECTION3_BG =
 /* Data                                                                */
 /* ------------------------------------------------------------------ */
 
-const featureBars = ['Instant Online Booking', '4.9 ★ · 268+ Google Reviews', 'WhatsApp Reminders'];
-
-const services = [
-  { name: 'Instant\nBooking', num: '01', active: true },
-  { name: 'Google\nProfile', num: '02', active: false },
-  { name: 'Social\nContent', num: '03', active: false },
-  { name: 'CRM\nPipeline', num: '04', active: false },
-  { name: 'WhatsApp\nReminders', num: '05', active: false },
-  { name: 'Clinic\nSoftware', num: '06', active: false },
-];
+const featureBars = ['Instant Online Booking', '4.9 ★ · 268+ Google Reviews', 'Automated WhatsApp Reminders'];
 
 /* ------------------------------------------------------------------ */
 /* Hooks                                                               */
@@ -117,7 +112,6 @@ function useMaskPositions(
     const observer = new ResizeObserver(measure);
     observer.observe(container);
     window.addEventListener('resize', measure);
-    // Re-measure once fonts/images settle so the mosaic lines up exactly.
     const settle = window.setTimeout(measure, 350);
     return () => {
       observer.disconnect();
@@ -165,7 +159,7 @@ function useImageWidth(src: string, containerRef: RefObject<HTMLElement | null>)
   return imageWidth;
 }
 
-function useStaggeredReveal(count: number, threshold = 0.15) {
+function useStaggeredReveal(count: number, threshold = 0.12) {
   const containerRef = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(false);
   void count;
@@ -189,8 +183,8 @@ function useStaggeredReveal(count: number, threshold = 0.15) {
   const getAnimStyle = useCallback(
     (index: number): CSSProperties => ({
       opacity: visible ? 1 : 0,
-      transform: visible ? 'translateY(0)' : 'translateY(24px)',
-      transition: `opacity 0.6s cubic-bezier(0.16,1,0.3,1) ${index * 120}ms, transform 0.6s cubic-bezier(0.16,1,0.3,1) ${index * 120}ms`,
+      transform: visible ? 'translateY(0)' : 'translateY(22px)',
+      transition: `opacity 0.55s cubic-bezier(0.16,1,0.3,1) ${index * 100}ms, transform 0.55s cubic-bezier(0.16,1,0.3,1) ${index * 100}ms`,
     }),
     [visible],
   );
@@ -243,7 +237,7 @@ function MaskedCard({
 }
 
 /* ------------------------------------------------------------------ */
-/* Splash screen                                                       */
+/* Snappy Splash Screen                                                */
 /* ------------------------------------------------------------------ */
 
 function SplashScreen({ onComplete }: { onComplete: () => void }) {
@@ -253,27 +247,37 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
   useEffect(() => {
     let step = 0;
     const interval = window.setInterval(() => {
-      step += 1;
-      setCount(step);
+      step += 4;
       if (step >= 100) {
+        setCount(100);
         window.clearInterval(interval);
-        window.setTimeout(() => setExiting(true), 200);
-        window.setTimeout(onComplete, 900);
+        window.setTimeout(() => setExiting(true), 120);
+        window.setTimeout(onComplete, 580);
+      } else {
+        setCount(step);
       }
-    }, 20);
+    }, 18);
     return () => window.clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-end justify-start bg-white transition-opacity duration-700 ${
-        exiting ? 'opacity-0' : 'opacity-100'
+      className={`fixed inset-0 z-[100] flex items-end justify-between bg-white transition-opacity duration-500 ${
+        exiting ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
       aria-hidden="true"
     >
-      <div className="p-6 text-7xl font-bold leading-none tabular-nums text-black md:p-10 md:text-9xl">
+      <div className="p-6 text-7xl font-bold leading-none tabular-nums text-[#0E1F26] md:p-10 md:text-9xl">
         {count}
+      </div>
+      <div className="p-6 text-right md:p-10">
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1D7A8A] text-white">
+          <ToothIcon className="h-6 w-6" />
+        </span>
+        <p className="mt-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          {CLINIC_INFO.shortName}
+        </p>
       </div>
     </div>
   );
@@ -283,20 +287,19 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
 /* Navbar                                                              */
 /* ------------------------------------------------------------------ */
 
-const NAV_LINKS = ['Home', 'Services', 'About', 'Gallery', 'Contact'] as const;
-const NAV_TARGETS: Record<(typeof NAV_LINKS)[number], string> = {
-  Home: 'home',
-  Services: 'services',
-  About: 'about',
-  Gallery: 'services',
-  Contact: 'about',
-};
+const NAV_LINKS = [
+  { label: 'Home', target: 'home' },
+  { label: 'Gallery', target: 'services' },
+  { label: '6 Services', target: 'growth-services' },
+  { label: 'Implants', target: 'about' },
+  { label: 'Contact', target: 'contact' },
+] as const;
 
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 }
 
-function Navbar() {
+function Navbar({ onOpenBooking }: { onOpenBooking: () => void }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -306,42 +309,56 @@ function Navbar() {
     };
   }, [open]);
 
-  const go = (link: (typeof NAV_LINKS)[number]) => {
+  const go = (target: string) => {
     setOpen(false);
-    // Let the panel start closing before the page glides.
-    window.setTimeout(() => scrollToId(NAV_TARGETS[link]), 60);
+    window.setTimeout(() => scrollToId(target), 60);
   };
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 flex items-center justify-between bg-white/80 px-4 py-2 backdrop-blur-md md:px-6 md:py-3">
+      <header className="fixed left-0 right-0 top-0 z-50 flex items-center justify-between border-b border-black/5 bg-white/85 px-4 py-2.5 backdrop-blur-md md:px-6 md:py-3">
         <button
           type="button"
           onClick={() => scrollToId('home')}
-          className="text-left"
+          className="flex items-center gap-2.5 text-left"
           aria-label="Dr. Vedanti Dental Clinic home"
         >
-          <span className="flex flex-col">
-            <span className="text-xl font-extrabold uppercase leading-none tracking-tight md:text-2xl">
-              Dr. Vedanti
-            </span>
-            <span className="-mt-1.5 text-xl font-extrabold uppercase leading-none tracking-tight md:-mt-2 md:text-2xl">
-              Dental
-            </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D7A8A] text-white md:h-10 md:w-10">
+            <ToothIcon className="h-5 w-5" />
           </span>
-          <span className="mt-1.5 block text-[8px] font-medium leading-none md:mt-2 md:text-[9px]">
-            clinic &amp; implant centre · vatva
+          <span className="flex flex-col">
+            <span className="text-base font-extrabold uppercase leading-none tracking-tight text-[#0E1F26] md:text-lg">
+              Dr. Vedanti Dental
+            </span>
+            <span className="mt-1 block text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+              clinic &amp; implant centre · vatva
+            </span>
           </span>
         </button>
 
-        <div className="hidden items-center gap-6 md:flex">
-          <span className="text-sm font-semibold text-black">4.9 ★ · 268+ Google Reviews · Vatva</span>
+        <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary navigation">
+          {NAV_LINKS.map((link) => (
+            <button
+              key={link.label}
+              type="button"
+              onClick={() => scrollToId(link.target)}
+              className="text-sm font-semibold text-slate-600 transition-colors hover:text-[#0E1F26]"
+            >
+              {link.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-3 md:flex">
+          <span className="hidden rounded-full bg-[#EFF7F8] px-3.5 py-2 text-xs font-bold text-[#0E1F26] xl:inline-flex">
+            {CLINIC_INFO.rating} ★ · {CLINIC_INFO.reviewCount} Reviews
+          </span>
           <button
             type="button"
-            onClick={() => scrollToId('services')}
-            className="rounded-full border border-black bg-white px-6 py-3 text-sm font-semibold transition-colors duration-200 hover:bg-black hover:text-white"
+            onClick={onOpenBooking}
+            className="rounded-full bg-[#0C232C] px-5 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] hover:bg-[#1D7A8A]"
           >
-            Menu
+            Book Appointment
           </button>
         </div>
 
@@ -353,17 +370,17 @@ function Navbar() {
           aria-expanded={open}
         >
           <span
-            className={`absolute h-0.5 w-6 rounded-full bg-black transition-all duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+            className={`absolute h-0.5 w-6 rounded-full bg-[#0E1F26] transition-all duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${
               open ? 'translate-y-0 rotate-45' : '-translate-y-2'
             }`}
           />
           <span
-            className={`absolute h-0.5 w-6 rounded-full bg-black transition-all duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+            className={`absolute h-0.5 w-6 rounded-full bg-[#0E1F26] transition-all duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${
               open ? 'scale-x-0 opacity-0' : 'scale-x-100 opacity-100'
             }`}
           />
           <span
-            className={`absolute h-0.5 w-6 rounded-full bg-black transition-all duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+            className={`absolute h-0.5 w-6 rounded-full bg-[#0E1F26] transition-all duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${
               open ? 'translate-y-0 -rotate-45' : 'translate-y-2'
             }`}
           />
@@ -376,7 +393,7 @@ function Navbar() {
       >
         <div
           onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-500 ${
+          className={`absolute inset-0 bg-black/25 backdrop-blur-sm transition-opacity duration-500 ${
             open ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -385,35 +402,39 @@ function Navbar() {
             open ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
-          <nav className="flex h-full flex-col justify-center gap-1 px-8">
+          <nav className="flex h-full flex-col justify-center gap-2 px-8">
             {NAV_LINKS.map((link, i) => (
               <button
-                key={link}
+                key={link.label}
                 type="button"
-                onClick={() => go(link)}
-                style={{ transitionDelay: open ? `${100 + i * 60}ms` : '0ms' }}
-                className={`text-left text-4xl font-bold text-black transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] hover:text-neutral-500 ${
+                onClick={() => go(link.target)}
+                style={{ transitionDelay: open ? `${80 + i * 50}ms` : '0ms' }}
+                className={`text-left text-3xl font-extrabold text-[#0E1F26] transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] hover:text-[#1D7A8A] ${
                   open ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
                 }`}
               >
-                {link}
+                {link.label}
               </button>
             ))}
             <div
-              style={{ transitionDelay: open ? '450ms' : '0ms' }}
-              className={`mt-8 border-t border-neutral-200 pt-8 transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+              style={{ transitionDelay: open ? '380ms' : '0ms' }}
+              className={`mt-8 border-t border-slate-200 pt-8 transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
                 open ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
               }`}
             >
-              <p className="mb-4 text-sm font-semibold text-black">4.9 ★ · 268+ Reviews · +91 91733 56101</p>
-              <a
-                href="https://wa.me/919173356101?text=Hello%20Dr.%20Vedanti%20Dental%20Clinic%2C%20I%20would%20like%20to%20book%20an%20appointment."
-                target="_blank"
-                rel="noreferrer"
-                className="block w-full rounded-full bg-black px-6 py-4 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-neutral-800"
+              <p className="mb-4 text-sm font-semibold text-[#0E1F26]">
+                {CLINIC_INFO.rating} ★ · {CLINIC_INFO.reviewCount} Reviews · {CLINIC_INFO.phoneDisplay}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenBooking();
+                }}
+                className="block w-full rounded-full bg-[#0C232C] px-6 py-4 text-center text-sm font-bold text-white transition-colors hover:bg-[#1D7A8A]"
               >
                 Book Appointment
-              </a>
+              </button>
             </div>
           </nav>
         </aside>
@@ -428,6 +449,8 @@ function Navbar() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [activeServiceIdx, setActiveServiceIdx] = useState(0);
+  const [bookingOpen, setBookingOpen] = useState(false);
   const isMobile = useIsMobile();
 
   const section1Ref = useRef<HTMLElement | null>(null);
@@ -459,35 +482,22 @@ export default function App() {
     [s2Reveal.containerRef],
   );
 
-  const arrowIcon = (className: string) => (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
-      className={`rotate-[-45deg] ${className}`}
-      aria-hidden="true"
-    >
-      <path
-        d="M1 7h12m0 0L8 2m5 5L8 12"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  const jumpToService = useCallback((idx: number) => {
+    setActiveServiceIdx(idx);
+    window.setTimeout(() => scrollToId('growth-services'), 40);
+  }, []);
 
   return (
     <div className="bg-white">
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
-      <Navbar />
+      <Navbar onOpenBooking={() => setBookingOpen(true)} />
+      <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)} />
 
       {/* ---------------- Section 1 — Hero ---------------- */}
       <section
         id="home"
         ref={setSection1}
-        className="flex h-screen w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-24 md:gap-2 md:px-5 md:pb-2 md:pt-24"
+        className="flex min-h-[100svh] w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-20 md:h-screen md:min-h-[640px] md:gap-2 md:px-5 md:pb-2 md:pt-[76px]"
       >
         {featureBars.map((label, i) => (
           <MaskedCard
@@ -500,9 +510,13 @@ export default function App() {
               s1Cards.current[i] = el;
             }}
             style={s1Reveal.getAnimStyle(i)}
-            className="relative h-14 w-full shrink-0 overflow-hidden rounded-xl md:h-20 md:rounded-2xl"
+            className="relative h-12 w-full shrink-0 overflow-hidden rounded-xl md:h-[72px] md:rounded-2xl"
           >
-            <span className="relative z-10 flex h-full items-center justify-center text-center text-lg font-bold text-black md:text-3xl">
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/55 via-white/35 to-white/15 md:from-white/35 md:via-transparent md:to-transparent"
+              aria-hidden="true"
+            />
+            <span className="relative z-10 flex h-full items-center justify-center px-3 text-center text-sm font-bold text-[#0E1F26] sm:text-base md:text-3xl">
               {label}
             </span>
           </MaskedCard>
@@ -517,36 +531,56 @@ export default function App() {
             s1Cards.current[3] = el;
           }}
           style={s1Reveal.getAnimStyle(3)}
-          className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl md:rounded-2xl"
+          className="relative flex min-h-[380px] w-full flex-1 flex-col justify-between overflow-hidden rounded-xl p-4 md:min-h-0 md:rounded-2xl md:p-7"
         >
-          <p className="absolute left-4 top-4 z-10 max-w-[200px] text-xs font-semibold leading-4 text-black md:left-7 md:top-7 md:max-w-[300px] md:text-sm md:leading-5">
-            Get Patients · Grow Trust · Manage Seamlessly
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/65 via-white/25 to-transparent md:from-white/40 md:via-transparent"
+            aria-hidden="true"
+          />
+          <p className="relative z-10 max-w-[260px] text-xs font-semibold leading-4 text-[#0E1F26] md:max-w-[340px] md:text-sm md:leading-5">
+            {CLINIC_INFO.tagline}
             <br />
             Vatva’s trusted clinic, now bookable in 30 seconds
           </p>
-          <div className="absolute bottom-5 left-3 z-10 md:bottom-8 md:left-4">
-            <span className="mb-1 block text-xs font-semibold text-black md:mb-2 md:text-sm">
-              Trusted Dentist in Vatva
-            </span>
-            <h1 className="text-[clamp(3rem,11vw,11rem)] font-bold leading-[0.79] tracking-tight text-black">
-              Dental
-              <br />
-              Care
-            </h1>
+
+          <div className="relative z-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="mb-1 block text-xs font-bold text-[#0E1F26] md:mb-2 md:text-sm">
+                Trusted Dentist in Vatva · 4.9 ★
+              </span>
+              <h1 className="text-[clamp(2.85rem,11vw,10.5rem)] font-bold leading-[0.82] tracking-tight text-[#0E1F26]">
+                Dental
+                <br />
+                Care
+              </h1>
+            </div>
+            <div className="flex flex-col items-start gap-2 sm:items-end">
+              <button
+                type="button"
+                onClick={() => setBookingOpen(true)}
+                className="rounded-full bg-[#0C232C] px-5 py-3 text-xs font-extrabold text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#1D7A8A] md:bg-white md:px-7 md:py-3.5 md:text-sm md:text-[#0E1F26] md:hover:bg-white"
+              >
+                Book in 30 Seconds
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToId('growth-services')}
+                className="rounded-full bg-white/90 px-4 py-1.5 text-xs font-bold text-[#0E1F26] shadow-sm backdrop-blur-md transition-colors hover:bg-white md:bg-[#0C232C]/80 md:text-white md:hover:bg-[#0C232C]"
+              >
+                Explore all 6 services ↓
+              </button>
+            </div>
           </div>
-          <span className="absolute bottom-6 right-4 z-10 text-xs font-semibold text-white md:bottom-10 md:right-8 md:text-sm">
-            Book in 30 Seconds
-          </span>
         </MaskedCard>
       </section>
 
-      {/* ---------------- Section 2 — Smile Gallery ---------------- */}
+      {/* ---------------- Section 2 — Smile Gallery & 6 Services Bar ---------------- */}
       <section
         id="services"
         ref={setSection2}
-        className="flex min-h-screen w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-1.5 md:h-screen md:gap-2 md:px-5 md:pb-2 md:pt-2"
+        className="flex w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-1.5 md:h-screen md:min-h-[680px] md:gap-2 md:px-5 md:pb-2 md:pt-2"
       >
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-1.5 md:grid-cols-2 md:grid-rows-[1fr_1fr_0.8fr] md:gap-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-1.5 md:grid-cols-2 md:grid-rows-[1fr_1fr_0.85fr] md:gap-2">
           <MaskedCard
             bgImage={SECTION2_IMAGE}
             position={s2Positions[0]}
@@ -556,13 +590,17 @@ export default function App() {
               s2Cards.current[0] = el;
             }}
             style={s2Reveal.getAnimStyle(0)}
-            className="relative min-h-[160px] overflow-hidden rounded-xl md:min-h-0 md:rounded-2xl"
+            className="relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-xl p-4 md:min-h-0 md:rounded-2xl md:p-7"
           >
-            <h2 className="absolute left-5 top-4 z-10 text-2xl font-bold text-white md:left-7 md:top-6 md:text-3xl md:text-black">
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/85 via-white/50 to-transparent md:from-white/55 md:via-transparent"
+              aria-hidden="true"
+            />
+            <h2 className="relative z-10 text-2xl font-extrabold tracking-tight text-[#0E1F26] md:text-3xl">
               Smile Gallery
             </h2>
-            <p className="absolute bottom-4 left-5 z-10 text-xs font-semibold text-white md:bottom-6 md:left-7 md:text-sm md:text-black">
-              Real smiles from Vatva · 4.9 ★ rated
+            <p className="relative z-10 text-xs font-bold text-[#0E1F26] md:text-sm">
+              Real smiles from Vatva · 4.9 ★ · 268+ Google reviews
             </p>
           </MaskedCard>
 
@@ -575,16 +613,20 @@ export default function App() {
               s2Cards.current[1] = el;
             }}
             style={s2Reveal.getAnimStyle(1)}
-            className="relative min-h-[200px] overflow-hidden rounded-xl md:row-span-2 md:min-h-0 md:rounded-2xl"
+            className="relative flex min-h-[210px] items-end justify-between gap-3 overflow-hidden rounded-xl p-4 md:row-span-2 md:min-h-0 md:rounded-2xl md:p-7"
           >
-            <p className="absolute bottom-16 left-5 z-10 text-xs font-semibold leading-4 text-white md:bottom-20 md:left-7 md:text-sm md:leading-5">
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white/85 via-white/45 to-transparent md:from-black/45 md:via-black/15 md:to-transparent"
+              aria-hidden="true"
+            />
+            <p className="relative z-10 max-w-[210px] rounded-xl bg-white/85 px-3.5 py-2.5 text-xs font-bold leading-4 text-[#0E1F26] shadow-sm backdrop-blur-md md:max-w-[260px] md:bg-white/90 md:text-sm md:leading-5">
               Book from any phone, 24/7 —
               <br />
               your slot is 30 seconds away.
             </p>
             <a
-              href="tel:+919173356101"
-              className="absolute bottom-4 right-4 z-10 rounded-full bg-white px-5 py-3 text-base font-bold text-black transition-transform hover:scale-105 md:bottom-6 md:right-6 md:px-8 md:py-5 md:text-xl"
+              href={CLINIC_INFO.phoneHref}
+              className="relative z-10 shrink-0 rounded-full bg-[#0C232C] px-5 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#1D7A8A] md:bg-white md:px-8 md:py-5 md:text-xl md:text-[#0E1F26] md:hover:bg-white"
             >
               Call Us
             </a>
@@ -599,15 +641,20 @@ export default function App() {
               s2Cards.current[2] = el;
             }}
             style={s2Reveal.getAnimStyle(2)}
-            className="relative min-h-[160px] overflow-hidden rounded-xl md:min-h-0 md:rounded-2xl"
+            className="relative flex min-h-[168px] items-center overflow-hidden rounded-xl p-4 md:min-h-0 md:items-start md:rounded-2xl md:p-7"
           >
-            <h2 className="absolute left-5 top-4 z-10 text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.9] text-white md:left-7 md:top-6 md:text-black">
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/85 via-white/50 to-transparent md:from-white/55 md:via-transparent"
+              aria-hidden="true"
+            />
+            <h2 className="relative z-10 text-[clamp(2.75rem,11vw,5.5rem)] font-extrabold leading-[0.9] tracking-tight text-[#0E1F26]">
               Smile
               <br />
               makeover
             </h2>
           </MaskedCard>
 
+          {/* Interactive 6-Service Mosaic Strip */}
           <MaskedCard
             bgImage={SECTION2_IMAGE}
             position={s2Positions[3]}
@@ -617,38 +664,59 @@ export default function App() {
               s2Cards.current[3] = el;
             }}
             style={s2Reveal.getAnimStyle(3)}
-            className="relative col-span-1 min-h-[240px] overflow-hidden rounded-xl md:col-span-2 md:min-h-0 md:rounded-2xl"
+            className="relative col-span-1 overflow-hidden rounded-xl md:col-span-2 md:min-h-0 md:rounded-2xl"
           >
-            <div className="absolute inset-0 z-10 flex flex-wrap gap-1.5 p-2 md:flex-nowrap md:gap-2 md:p-3">
-              {services.map((svc) => (
-                <div
-                  key={svc.name}
-                  className={`flex min-w-[calc(33.333%-4px)] flex-1 flex-col justify-between rounded-xl p-3 md:min-w-0 md:rounded-2xl md:p-5 ${
-                    svc.active ? 'bg-white/90 backdrop-blur-md' : 'bg-white/20 backdrop-blur-xl'
-                  }`}
-                >
-                  <h3
-                    className={`whitespace-pre-line text-base font-bold leading-[1.05] md:text-[1.7rem] ${
-                      svc.active ? 'text-black' : 'text-white'
+            <div className="relative z-10 grid h-full grid-cols-2 gap-2 p-2 md:flex md:flex-nowrap md:gap-2 md:p-3">
+              {GROWTH_SERVICES.map((svc, idx) => {
+                const isActive = idx === activeServiceIdx;
+                return (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => jumpToService(idx)}
+                    className={`group flex min-h-[104px] flex-1 flex-col justify-between rounded-xl p-3 text-left transition-all duration-300 md:min-h-0 md:min-w-0 md:rounded-2xl md:p-5 ${
+                      isActive
+                        ? 'bg-white/95 text-[#0E1F26] shadow-lg backdrop-blur-md'
+                        : 'bg-[#0C232C]/80 text-white backdrop-blur-xl hover:bg-white/95 hover:text-[#0E1F26]'
                     }`}
                   >
-                    {svc.name}
-                  </h3>
-                  {svc.num && (
+                    <div>
+                      <h3 className="whitespace-pre-line text-sm font-bold leading-[1.1] sm:text-base md:text-[1.45rem] lg:text-[1.65rem]">
+                        {svc.mosaicTitle}
+                      </h3>
+                      <p
+                        className={`mt-1 text-[11px] font-semibold leading-snug ${
+                          isActive
+                            ? 'text-[#1D7A8A]'
+                            : 'text-teal-200 group-hover:text-[#1D7A8A]'
+                        }`}
+                      >
+                        {svc.metricValue}
+                      </p>
+                    </div>
                     <span
-                      className={`flex h-8 w-8 items-center justify-center self-end rounded-full border text-xs font-semibold md:h-12 md:w-12 md:text-sm ${
-                        svc.active ? 'border-black text-black' : 'border-white text-white'
+                      className={`mt-2 flex h-7 w-7 items-center justify-center self-end rounded-full border text-[11px] font-bold transition-colors md:h-11 md:w-11 md:text-sm ${
+                        isActive
+                          ? 'border-[#0E1F26] text-[#0E1F26]'
+                          : 'border-white/80 text-white group-hover:border-[#0E1F26] group-hover:text-[#0E1F26]'
                       }`}
                     >
                       {svc.num}
                     </span>
-                  )}
-                </div>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </MaskedCard>
         </div>
       </section>
+
+      {/* ---------------- Section 2.5 — Full Interactive 6 Services Showcase ---------------- */}
+      <GrowthServicesSection
+        activeIndex={activeServiceIdx}
+        onSelectIndex={setActiveServiceIdx}
+        onOpenBooking={() => setBookingOpen(true)}
+      />
 
       {/* ---------------- Section 3 — Implant Dentistry ---------------- */}
       <section
@@ -656,7 +724,7 @@ export default function App() {
         ref={(el) => {
           s3Reveal.containerRef.current = el;
         }}
-        className="flex min-h-screen w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-1.5 md:h-screen md:gap-2 md:px-5 md:pb-2 md:pt-2"
+        className="flex min-h-screen w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-1.5 md:h-screen md:min-h-[680px] md:gap-2 md:px-5 md:pb-2 md:pt-2"
       >
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-1.5 md:grid-cols-2 md:gap-2">
           <div className="flex flex-col gap-1.5 md:gap-2">
@@ -664,12 +732,14 @@ export default function App() {
               style={s3Reveal.getAnimStyle(0)}
               className="flex min-h-[180px] flex-[1.2] flex-col justify-between rounded-xl bg-stone-50 p-5 md:min-h-0 md:rounded-2xl md:p-7"
             >
-              <h2 className="text-[clamp(3rem,7vw,6.5rem)] font-bold leading-[0.95] text-black">
+              <h2 className="text-[clamp(2.8rem,6.5vw,6rem)] font-bold leading-[0.95] text-[#0E1F26]">
                 Implant
                 <br />
                 Dentistry
               </h2>
-              <p className="text-xs font-semibold text-black md:text-sm">Implant Centre · Vatva</p>
+              <p className="text-xs font-semibold text-[#1D7A8A] md:text-sm">
+                Digital X-rays, Treatment Plans &amp; Recall Alerts · Vatva
+              </p>
             </div>
 
             <div
@@ -694,13 +764,13 @@ export default function App() {
 
             <div
               style={s3Reveal.getAnimStyle(2)}
-              className="flex min-h-[160px] flex-[0.8] items-end justify-between rounded-xl bg-zinc-200 p-5 md:min-h-0 md:rounded-2xl md:p-7"
+              className="flex min-h-[160px] flex-[0.8] items-end justify-between rounded-xl bg-[#E6EFF0] p-5 md:min-h-0 md:rounded-2xl md:p-7"
             >
               <div>
-                <p className="mb-2 text-xs font-semibold text-black md:mb-3 md:text-sm">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1D7A8A] md:mb-3 md:text-xs">
                   Free Consultation
                 </p>
-                <h3 className="text-xl font-bold leading-6 text-black md:text-3xl md:leading-8">
+                <h3 className="text-xl font-bold leading-6 text-[#0E1F26] md:text-3xl md:leading-8">
                   Book Your
                   <br />
                   Appointment
@@ -708,14 +778,13 @@ export default function App() {
                   Today
                 </h3>
               </div>
-              <a
-                href="https://wa.me/919173356101?text=Hello%20Dr.%20Vedanti%20Dental%20Clinic%2C%20I%20would%20like%20to%20book%20an%20appointment."
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-full bg-white px-5 py-3 text-base font-bold text-black transition-transform hover:scale-105 md:px-8 md:py-5 md:text-xl"
+              <button
+                type="button"
+                onClick={() => setBookingOpen(true)}
+                className="rounded-full bg-[#0C232C] px-5 py-3 text-sm font-bold text-white shadow-md transition-transform hover:scale-105 hover:bg-[#1D7A8A] md:px-8 md:py-4 md:text-lg"
               >
                 Book Online
-              </a>
+              </button>
             </div>
           </div>
 
@@ -725,68 +794,109 @@ export default function App() {
           >
             <img src={SECTION3_BG} alt="Smiling patient" className="h-full w-full object-cover" />
             <div className="absolute bottom-3 left-3 right-3 flex gap-1.5 md:bottom-5 md:left-5 md:right-5 md:gap-2">
-              <div className="flex h-36 flex-1 flex-col justify-between rounded-xl bg-white p-3 md:h-52 md:rounded-2xl md:p-5">
-                <h4 className="text-lg font-bold leading-5 text-black md:text-2xl md:leading-7">
-                  The Process
+              <button
+                type="button"
+                onClick={() => jumpToService(5)}
+                className="group flex h-36 flex-1 flex-col justify-between rounded-xl bg-white p-3 text-left transition-transform hover:-translate-y-0.5 md:h-52 md:rounded-2xl md:p-5"
+              >
+                <h4 className="text-lg font-bold leading-5 text-[#0E1F26] md:text-2xl md:leading-7">
+                  Consult → Implant
                   <br />
-                  of Installing
+                  → Crown →
                   <br />
-                  Implants
+                  6-Mo Recall
                 </h4>
-                <span className="flex h-9 w-9 items-center justify-center self-end rounded-full border border-black md:h-12 md:w-12">
-                  {arrowIcon('')}
+                <span className="flex h-9 w-9 items-center justify-center self-end rounded-full border border-[#0E1F26] text-[#0E1F26] transition-colors group-hover:bg-[#0E1F26] group-hover:text-white md:h-12 md:w-12">
+                  <ArrowUpRightIcon className="h-4 w-4" />
                 </span>
-              </div>
-              <div className="flex h-36 flex-1 flex-col justify-between rounded-xl bg-white/20 p-3 backdrop-blur-xl md:h-52 md:rounded-2xl md:p-5">
+              </button>
+              <button
+                type="button"
+                onClick={() => jumpToService(4)}
+                className="group flex h-36 flex-1 flex-col justify-between rounded-xl bg-[#0C232C]/80 p-3 text-left backdrop-blur-xl transition-transform hover:-translate-y-0.5 md:h-52 md:rounded-2xl md:p-5"
+              >
                 <h4 className="text-lg font-bold leading-5 text-white md:text-2xl md:leading-7">
                   WhatsApp
                   <br />
                   Reminders &amp;
                   <br />
-                  6-Month Recall
+                  One-Tap Directions
                 </h4>
-                <span className="flex h-9 w-9 items-center justify-center self-end rounded-full border border-white md:h-12 md:w-12">
-                  {arrowIcon('text-white')}
+                <span className="flex h-9 w-9 items-center justify-center self-end rounded-full border border-white text-white transition-colors group-hover:bg-white group-hover:text-[#0C232C] md:h-12 md:w-12">
+                  <ArrowUpRightIcon className="h-4 w-4" />
                 </span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------------- Footer ---------------- */}
-      <footer className="px-3 pb-3 pt-1.5 md:px-5 md:pb-5 md:pt-2">
-        <div className="flex flex-col items-start justify-between gap-5 rounded-xl bg-black p-6 text-white md:flex-row md:items-center md:rounded-2xl md:p-8">
-          <div>
-            <p className="text-xl font-extrabold uppercase leading-tight tracking-tight md:text-2xl">
-              Dr. Vedanti Dental Clinic
-              <br />
-              &amp; Implant Centre, Vatva
-            </p>
-            <p className="mt-2 text-sm font-semibold text-white/70">
-              4.9 ★ · 268+ Google Reviews · Get Patients · Grow Trust · Manage Seamlessly
-            </p>
+      {/* ---------------- Footer / Contact ---------------- */}
+      <footer id="contact" className="px-3 pb-4 pt-1.5 md:px-5 md:pb-6 md:pt-2">
+        <div className="rounded-xl bg-[#0C232C] p-6 text-white md:rounded-2xl md:p-10">
+          <div className="flex flex-col items-start justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-center">
+            <div>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1D7A8A] text-white">
+                  <ToothIcon className="h-6 w-6" />
+                </span>
+                <p className="text-xl font-extrabold uppercase leading-tight tracking-tight md:text-2xl">
+                  Dr. Vedanti Dental Clinic
+                  <br />
+                  &amp; Implant Centre
+                </p>
+              </div>
+              <p className="mt-3 text-sm font-semibold text-teal-300">{CLINIC_INFO.tagline}</p>
+              <p className="mt-1 text-xs font-medium text-white/65">
+                {CLINIC_INFO.rating} ★ · {CLINIC_INFO.reviewCount} Google Reviews · {CLINIC_INFO.location}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <a
+                href={CLINIC_INFO.phoneHref}
+                className="rounded-full border border-white/30 px-6 py-3 text-sm font-bold transition-colors hover:bg-white hover:text-[#0C232C]"
+              >
+                {CLINIC_INFO.phoneDisplay}
+              </a>
+              <span className="rounded-full border border-white/20 bg-white/10 px-5 py-3 text-sm font-bold text-white">
+                {CLINIC_INFO.area}
+              </span>
+              <a
+                href={DEFAULT_WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-[#1D7A8A] px-6 py-3 text-sm font-bold text-white transition-transform hover:scale-105 hover:bg-[#2393A6]"
+              >
+                Book on WhatsApp
+              </a>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href="tel:+919173356101"
-              className="rounded-full border border-white/40 px-6 py-3 text-sm font-semibold transition-colors duration-200 hover:bg-white hover:text-black"
-            >
-              ☎ +91 91733 56101
-            </a>
-            <a
-              href="https://wa.me/919173356101?text=Hello%20Dr.%20Vedanti%20Dental%20Clinic%2C%20I%20would%20like%20to%20book%20an%20appointment."
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
-            >
-              Book on WhatsApp
-            </a>
+
+          {/* Direct quick-links to all 6 services */}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {GROWTH_SERVICES.map((svc, idx) => (
+              <button
+                key={svc.id}
+                type="button"
+                onClick={() => jumpToService(idx)}
+                className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/85 transition-colors hover:bg-[#1D7A8A] hover:text-white"
+              >
+                {svc.num}. {svc.shortTitle}
+              </button>
+            ))}
           </div>
         </div>
-        <p className="px-2 pt-3 text-center text-xs font-medium text-neutral-400">
-          Demo by Solvrex — instant booking, Google profile, social content, CRM pipeline, WhatsApp
-          reminders &amp; clinic software.
+
+        <p className="px-2 pt-4 text-center text-xs font-medium text-slate-500">
+          {CLINIC_INFO.partnerTagline} · Built by{' '}
+          <a
+            href={CLINIC_INFO.partnerUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-[#0E1F26] underline-offset-2 hover:underline"
+          >
+            {CLINIC_INFO.partnerName} (solvrex.in)
+          </a>
         </p>
       </footer>
     </div>
