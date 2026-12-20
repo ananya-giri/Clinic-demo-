@@ -441,7 +441,7 @@ function Navbar({
             open ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
-          <nav className="flex h-full flex-col justify-center gap-2 px-8">
+          <nav className="flex h-full flex-col justify-start gap-2 overflow-y-auto px-8 pb-10 pt-24">
             {NAV_LINKS.map((link, i) => (
               <button
                 key={link.label}
