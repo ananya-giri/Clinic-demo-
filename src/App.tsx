@@ -1077,19 +1077,6 @@ function Site({
             </div>
           </div>
 
-          {/* Direct quick-links to all 6 services */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            {GROWTH_SERVICES.map((svc, idx) => (
-              <button
-                key={svc.id}
-                type="button"
-                onClick={() => jumpToService(idx)}
-                className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/85 transition-colors hover:bg-[#1D7A8A] hover:text-white"
-              >
-                {svc.num}. {svc.shortTitle}
-              </button>
-            ))}
-          </div>
         </div>
 
         <p className="px-2 pt-4 text-center text-xs font-medium text-slate-500">
