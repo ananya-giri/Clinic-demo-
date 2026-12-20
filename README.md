@@ -17,6 +17,6 @@ npm run build
 npm run preview
 ```
 
-`dist/` is a static build (relative base). Pushing to `main` auto-deploys to GitHub Pages via `.github/workflows/deploy.yml`:
-https://ananya-giri.github.io/Clinic-demo-/
+`docs/index.html` is the production build inlined into one file. To serve it live: repo Settings → Pages → Deploy from a branch → `main` / `/docs`.
+Live URL once enabled: https://ananya-giri.github.io/Clinic-demo-/
 `preview.html` is the same production build inlined into one file for quick full-screen viewing.
