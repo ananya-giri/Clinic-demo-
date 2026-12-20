@@ -30,6 +30,13 @@ const SECTION3_IMG2 =
 
 const SECTION3_BG =
   'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260624_114355_752ba9e6-0942-4abb-9047-5d9bb16632e9.png&w=1280&q=85';
+const BOOK_IMAGE = '/images/book.webp.b64';
+const HERO_VIDEO = '/videos/hero.mp4';
+const GALLERY_VIDEO = '/videos/gallery.mp4';
+const IMPLANT1_VIDEO = '/videos/implant1.mp4';
+const IMPLANT2_VIDEO = '/videos/implant2.mp4';
+const PATIENT_VIDEO = '/videos/patient.mp4';
+const BOOK_VIDEO = '/videos/book.mp4';
 
 /* ------------------------------------------------------------------ */
 /* Data                                                                */
@@ -207,6 +214,7 @@ function useStaggeredReveal(count: number, threshold = 0) {
 
 interface MaskedCardProps {
   bgImage: string;
+  videoSrc?: string;
   position: MaskPosition;
   imageWidth: number;
   focalX: number;
@@ -218,6 +226,7 @@ interface MaskedCardProps {
 
 function MaskedCard({
   bgImage,
+  videoSrc,
   position,
   imageWidth,
   focalX,
@@ -226,6 +235,7 @@ function MaskedCard({
   cardRef,
   style,
 }: MaskedCardProps) {
+  const decodedVideo = useB64Url(videoSrc ? `${videoSrc}.b64` : '');
   const overflow = imageWidth > position.sw ? imageWidth - position.sw : 0;
   const focalOffset = overflow * focalX;
   const [tilt, setTilt] = useState<CSSProperties>({});
@@ -247,7 +257,7 @@ function MaskedCard({
       ref={cardRef}
       onMouseMove={onMove}
       onMouseLeave={() => setTilt({ transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)' })}
-      className={`tilt-card living-bg ${className ?? ''}`}
+      className={`tilt-card living-bg relative overflow-hidden ${className ?? ''}`}
       style={{
         ...style,
         ...tilt,
@@ -261,8 +271,83 @@ function MaskedCard({
         backgroundRepeat: 'no-repeat',
       }}
     >
+      {videoSrc && decodedVideo && position.sh > 0 && (
+        <video
+          src={decodedVideo}
+          poster={bgImage}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          className="pointer-events-none absolute max-w-none object-cover"
+          style={{
+            width: imageWidth ? `${imageWidth}px` : '100%',
+            height: `${position.sh}px`,
+            left: `-${position.x + focalOffset}px`,
+            top: `-${position.y}px`,
+          }}
+        />
+      )}
       {children}
     </div>
+  );
+}
+
+const b64Cache = new Map<string, Promise<string>>();
+function useB64Url(path: string): string | undefined {
+  const [url, setUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!path) return;
+    let alive = true;
+    if (!b64Cache.has(path)) {
+      b64Cache.set(
+        path,
+        fetch(path)
+          .then((r) => r.text())
+          .then((b64) => {
+            const bin = atob(b64.trim());
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const type = path.includes('.mp4') ? 'video/mp4' : 'image/webp';
+            return URL.createObjectURL(new Blob([bytes], { type }));
+          }),
+      );
+    }
+    b64Cache.get(path)?.then((u) => {
+      if (alive) setUrl(u);
+    }).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return url;
+}
+
+function LoopVideo({
+  src,
+  poster,
+  label,
+}: {
+  src: string;
+  poster: string;
+  label: string;
+}) {
+  const decoded = useB64Url(`${src}.b64`);
+  const decodedPoster = useB64Url(poster.endsWith('.b64') ? poster : '');
+  return (
+    <video
+      src={decoded}
+      poster={poster.endsWith('.b64') ? decodedPoster : poster}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-label={label}
+      className="h-full w-full object-cover"
+    />
   );
 }
 
@@ -588,6 +673,7 @@ function Site({
           <MaskedCard
             key={label}
             bgImage={HERO_IMAGE}
+            videoSrc={HERO_VIDEO}
             position={s1Positions[i]}
             imageWidth={s1ImageWidth}
             focalX={isMobile ? 0.7 : 0.8}
@@ -609,6 +695,7 @@ function Site({
 
         <MaskedCard
           bgImage={HERO_IMAGE}
+            videoSrc={HERO_VIDEO}
           position={s1Positions[3]}
           imageWidth={s1ImageWidth}
           focalX={isMobile ? 0.7 : 0.8}
@@ -687,6 +774,7 @@ function Site({
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-1.5 md:grid-cols-2 md:grid-rows-[1fr_1fr_0.85fr] md:gap-2">
           <MaskedCard
             bgImage={SECTION2_IMAGE}
+            videoSrc={GALLERY_VIDEO}
             position={s2Positions[0]}
             imageWidth={s2ImageWidth}
             focalX={isMobile ? 0.65 : 0.8}
@@ -710,6 +798,7 @@ function Site({
 
           <MaskedCard
             bgImage={SECTION2_IMAGE}
+            videoSrc={GALLERY_VIDEO}
             position={s2Positions[1]}
             imageWidth={s2ImageWidth}
             focalX={isMobile ? 0.65 : 0.8}
@@ -738,6 +827,7 @@ function Site({
 
           <MaskedCard
             bgImage={SECTION2_IMAGE}
+            videoSrc={GALLERY_VIDEO}
             position={s2Positions[2]}
             imageWidth={s2ImageWidth}
             focalX={isMobile ? 0.65 : 0.8}
@@ -761,6 +851,7 @@ function Site({
           {/* Interactive 6-Service Mosaic Strip */}
           <MaskedCard
             bgImage={SECTION2_IMAGE}
+            videoSrc={GALLERY_VIDEO}
             position={s2Positions[3]}
             imageWidth={s2ImageWidth}
             focalX={isMobile ? 0.65 : 0.8}
@@ -859,18 +950,10 @@ function Site({
               className="flex min-h-[140px] flex-1 gap-1.5 md:min-h-0 md:gap-2"
             >
               <div className="flex-1 overflow-hidden rounded-xl md:rounded-2xl">
-                <img
-                  src={SECTION3_IMG1}
-                  alt="Dental implant procedure"
-                  className="ken-burns h-full w-full object-cover"
-                />
+                <LoopVideo src={IMPLANT1_VIDEO} poster={SECTION3_IMG1} label="Dental implant procedure" />
               </div>
               <div className="flex-1 overflow-hidden rounded-xl md:rounded-2xl">
-                <img
-                  src={SECTION3_IMG2}
-                  alt="Dental restoration"
-                  className="ken-burns h-full w-full object-cover"
-                />
+                <LoopVideo src={IMPLANT2_VIDEO} poster={SECTION3_IMG2} label="Dental restoration" />
               </div>
             </div>
 
@@ -904,7 +987,7 @@ function Site({
             style={s3Reveal.getAnimStyle(3)}
             className="relative min-h-[350px] overflow-hidden rounded-xl md:min-h-0 md:rounded-2xl"
           >
-            <img src={SECTION3_BG} alt="Smiling patient" className="ken-burns h-full w-full object-cover" />
+            <LoopVideo src={PATIENT_VIDEO} poster={SECTION3_BG} label="Smiling patient" />
             <div className="absolute bottom-3 left-3 right-3 flex gap-1.5 md:bottom-5 md:left-5 md:right-5 md:gap-2">
               <button
                 type="button"
@@ -1060,7 +1143,7 @@ function BookPage({ onOpenBooking }: { onOpenBooking: () => void }) {
       <PageHead eyebrow="Book · Vatva" title="Your slot is 30 seconds away." />
       <div className="px-3 pt-4 md:px-5">
         <div className="h-44 overflow-hidden rounded-xl md:h-64 md:rounded-2xl">
-          <img src={HERO_IMAGE} alt="Dr. Vedanti Dental Clinic" className="ken-burns h-full w-full object-cover" />
+          <LoopVideo src={BOOK_VIDEO} poster={BOOK_IMAGE} label="Dr. Vedanti Dental Clinic reception" />
         </div>
       </div>
       <section className="px-3 pb-2 pt-4 md:px-5">
