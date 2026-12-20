@@ -247,13 +247,17 @@ function MaskedCard({
       ref={cardRef}
       onMouseMove={onMove}
       onMouseLeave={() => setTilt({ transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)' })}
-      className={`tilt-card ${className ?? ''}`}
+      className={`tilt-card living-bg ${className ?? ''}`}
       style={{
         ...style,
         ...tilt,
         backgroundImage: `url(${bgImage})`,
-        backgroundSize: position.sh ? `auto ${position.sh}px` : 'cover',
-        backgroundPosition: `-${position.x + focalOffset}px -${position.y}px`,
+        backgroundSize: position.sh
+          ? `auto calc(${position.sh}px * var(--zoom, 1.05))`
+          : 'cover',
+        backgroundPosition: position.sh
+          ? `calc(-${position.x + focalOffset}px * var(--zoom, 1.05) + var(--pan, 0px)) calc(-${position.y}px * var(--zoom, 1.05))`
+          : 'center',
         backgroundRepeat: 'no-repeat',
       }}
     >
@@ -858,14 +862,14 @@ function Site({
                 <img
                   src={SECTION3_IMG1}
                   alt="Dental implant procedure"
-                  className="h-full w-full object-cover"
+                  className="ken-burns h-full w-full object-cover"
                 />
               </div>
               <div className="flex-1 overflow-hidden rounded-xl md:rounded-2xl">
                 <img
                   src={SECTION3_IMG2}
                   alt="Dental restoration"
-                  className="h-full w-full object-cover"
+                  className="ken-burns h-full w-full object-cover"
                 />
               </div>
             </div>
@@ -900,7 +904,7 @@ function Site({
             style={s3Reveal.getAnimStyle(3)}
             className="relative min-h-[350px] overflow-hidden rounded-xl md:min-h-0 md:rounded-2xl"
           >
-            <img src={SECTION3_BG} alt="Smiling patient" className="h-full w-full object-cover" />
+            <img src={SECTION3_BG} alt="Smiling patient" className="ken-burns h-full w-full object-cover" />
             <div className="absolute bottom-3 left-3 right-3 flex gap-1.5 md:bottom-5 md:left-5 md:right-5 md:gap-2">
               <button
                 type="button"
@@ -1054,6 +1058,11 @@ function BookPage({ onOpenBooking }: { onOpenBooking: () => void }) {
   return (
     <>
       <PageHead eyebrow="Book · Vatva" title="Your slot is 30 seconds away." />
+      <div className="px-3 pt-4 md:px-5">
+        <div className="h-44 overflow-hidden rounded-xl md:h-64 md:rounded-2xl">
+          <img src={HERO_IMAGE} alt="Dr. Vedanti Dental Clinic" className="ken-burns h-full w-full object-cover" />
+        </div>
+      </div>
       <section className="px-3 pb-2 pt-4 md:px-5">
         <div className="grid gap-1.5 md:grid-cols-2 md:gap-2">
           <div className="rounded-xl bg-stone-50 p-6 md:rounded-2xl md:p-8">

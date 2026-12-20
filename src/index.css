@@ -101,3 +101,21 @@
   .reveal { opacity: 1; transform: none; }
   .shine::before { display: none; }
 }
+
+/* Living images: slow synchronized pan + zoom (GIF-like, zero extra weight).
+   Every masked card shares the same timing, so the mosaic stays aligned. */
+@property --pan { syntax: '<length>'; initial-value: 0px; inherits: false; }
+@property --zoom { syntax: '<number>'; initial-value: 1.05; inherits: false; }
+@keyframes livingPan {
+  from { --pan: -12px; --zoom: 1.04; }
+  to { --pan: 12px; --zoom: 1.1; }
+}
+.living-bg { animation: livingPan 16s ease-in-out infinite alternate; }
+@keyframes kenBurns {
+  from { transform: scale(1.04) translate(-1.2%, 0.6%); }
+  to { transform: scale(1.14) translate(1.2%, -0.8%); }
+}
+.ken-burns { animation: kenBurns 18s ease-in-out infinite alternate; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .living-bg, .ken-burns { animation: none !important; }
+}
