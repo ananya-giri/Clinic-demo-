@@ -235,9 +235,8 @@ function MaskedCard({
   cardRef,
   style,
 }: MaskedCardProps) {
-  const decodedVideo = useB64Url(videoSrc ? `${videoSrc}.b64` : '');
   const overflow = imageWidth > position.sw ? imageWidth - position.sw : 0;
-  const focalOffset = overflow * focalX;
+  void overflow; void focalX; void bgImage; void videoSrc; void imageWidth; void position;
   const [tilt, setTilt] = useState<CSSProperties>({});
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!window.matchMedia('(pointer:fine)').matches) return;
@@ -257,39 +256,14 @@ function MaskedCard({
       ref={cardRef}
       onMouseMove={onMove}
       onMouseLeave={() => setTilt({ transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)' })}
-      className={`tilt-card living-bg relative overflow-hidden ${className ?? ''}`}
+      className={`tilt-card glass-panel relative z-10 overflow-hidden ${className ?? ''}`}
       style={{
         ...style,
         ...tilt,
-        backgroundImage: `url(${bgImage})`,
-        backgroundSize: position.sh
-          ? `auto calc(${position.sh}px * var(--zoom, 1.05))`
-          : 'cover',
-        backgroundPosition: position.sh
-          ? `calc(-${position.x + focalOffset}px * var(--zoom, 1.05) + var(--pan, 0px)) calc(-${position.y}px * var(--zoom, 1.05))`
-          : 'center',
-        backgroundRepeat: 'no-repeat',
+        // Glass panel over the single stage video: no per-card image slice,
+        // so every layer moves together by construction.
       }}
     >
-      {videoSrc && decodedVideo && position.sh > 0 && (
-        <video
-          src={decodedVideo}
-          poster={bgImage}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          className="pointer-events-none absolute max-w-none object-cover"
-          style={{
-            width: imageWidth ? `${imageWidth}px` : '100%',
-            height: `${position.sh}px`,
-            left: `-${position.x + focalOffset}px`,
-            top: `-${position.y}px`,
-          }}
-        />
-      )}
       {children}
     </div>
   );
@@ -354,6 +328,29 @@ function LoopVideo({
 /* ------------------------------------------------------------------ */
 /* Snappy Splash Screen                                                */
 /* ------------------------------------------------------------------ */
+
+function StageVideo({ src, poster, className }: { src: string; poster: string; className?: string }) {
+  const decoded = useB64Url(`${src}.b64`);
+  return (
+    <div
+      className={className ?? "absolute inset-x-3 bottom-1.5 top-20 overflow-hidden rounded-2xl md:inset-x-5 md:bottom-2 md:top-[76px]"}
+      aria-hidden="true"
+    >
+      <video
+        src={decoded}
+        poster={poster}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        className="h-full w-full object-cover"
+        style={{ objectPosition: '78% center' }}
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/75 via-white/30 to-transparent" />
+    </div>
+  );
+}
 
 function SplashScreen({ onComplete }: { onComplete: () => void }) {
   const [count, setCount] = useState(0);
@@ -667,8 +664,9 @@ function Site({
       <section
         id="home"
         ref={setSection1}
-        className="flex min-h-[100svh] w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-20 md:h-screen md:min-h-[640px] md:gap-2 md:px-5 md:pb-2 md:pt-[76px]"
+        className="relative flex min-h-[100svh] w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-20 md:h-screen md:min-h-[640px] md:gap-2 md:px-5 md:pb-2 md:pt-[76px]"
       >
+        <StageVideo src={HERO_VIDEO} poster={HERO_IMAGE} />
         {featureBars.map((label, i) => (
           <MaskedCard
             key={label}
@@ -769,9 +767,14 @@ function Site({
       <section
         id="services"
         ref={setSection2}
-        className="flex w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-1.5 md:h-screen md:min-h-[680px] md:gap-2 md:px-5 md:pb-2 md:pt-2"
+        className="relative flex w-full flex-col gap-1.5 overflow-hidden px-3 pb-1.5 pt-1.5 md:h-screen md:min-h-[680px] md:gap-2 md:px-5 md:pb-2 md:pt-2"
       >
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-1.5 md:grid-cols-2 md:grid-rows-[1fr_1fr_0.85fr] md:gap-2">
+        <StageVideo
+          src={GALLERY_VIDEO}
+          poster={SECTION2_IMAGE}
+          className="absolute inset-x-3 bottom-1.5 top-1.5 overflow-hidden rounded-2xl md:inset-x-5 md:bottom-2 md:top-2"
+        />
+        <div className="relative z-10 grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-1.5 md:grid-cols-2 md:grid-rows-[1fr_1fr_0.85fr] md:gap-2">
           <MaskedCard
             bgImage={SECTION2_IMAGE}
             videoSrc={GALLERY_VIDEO}
