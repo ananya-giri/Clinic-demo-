@@ -395,7 +395,7 @@ function Navbar({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="relative flex h-10 w-10 items-center justify-center md:hidden"
+          className="relative z-[70] flex h-10 w-10 items-center justify-center lg:hidden"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
         >
@@ -418,7 +418,7 @@ function Navbar({
       </header>
 
       <div
-        className={`fixed inset-0 z-40 md:hidden ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        className={`fixed inset-0 z-[60] lg:hidden ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
         aria-hidden={!open}
       >
         <div
@@ -438,19 +438,24 @@ function Navbar({
                 key={link.label}
                 type="button"
                 onClick={() => go(link.page)}
-                style={{ transitionDelay: open ? `${80 + i * 50}ms` : '0ms' }}
-                className={`text-left text-3xl font-extrabold text-[#0E1F26] transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] hover:text-[#1D7A8A] ${
-                  open ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
-                }`}
+                style={{
+                  transitionDelay: open ? `${80 + i * 50}ms` : '0ms',
+                  color: page === link.page ? '#1D7A8A' : '#0E1F26',
+                  opacity: open ? 1 : 0,
+                  transform: open ? 'translateX(0)' : 'translateX(2rem)',
+                }}
+                className="text-left text-3xl font-extrabold transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] hover:text-[#1D7A8A]"
               >
                 {link.label}
               </button>
             ))}
             <div
-              style={{ transitionDelay: open ? '380ms' : '0ms' }}
-              className={`mt-8 border-t border-slate-200 pt-8 transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
-                open ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
-              }`}
+              style={{
+                transitionDelay: open ? '380ms' : '0ms',
+                opacity: open ? 1 : 0,
+                transform: open ? 'translateX(0)' : 'translateX(2rem)',
+              }}
+              className="mt-8 border-t border-slate-200 pt-8 transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)]"
             >
               <p className="mb-4 text-sm font-semibold text-[#0E1F26]">
                 {CLINIC_INFO.rating} ★ · {CLINIC_INFO.reviewCount} Reviews · {CLINIC_INFO.phoneDisplay}
