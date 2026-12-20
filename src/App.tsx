@@ -219,12 +219,29 @@ function MaskedCard({
 }: MaskedCardProps) {
   const overflow = imageWidth > position.sw ? imageWidth - position.sw : 0;
   const focalOffset = overflow * focalX;
+  const [tilt, setTilt] = useState<CSSProperties>({});
+  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!window.matchMedia('(pointer:fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    setTilt({
+      transform: `perspective(900px) rotateX(${(0.5 - py) * 5}deg) rotateY(${(px - 0.5) * 6}deg) translateY(-3px)`,
+      transition: 'transform 0.15s ease-out',
+      ['--mx' as string]: `${px * 100}%`,
+      ['--my' as string]: `${py * 100}%`,
+    } as CSSProperties);
+  };
   return (
     <div
       ref={cardRef}
-      className={className}
+      onMouseMove={onMove}
+      onMouseLeave={() => setTilt({ transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)' })}
+      className={`tilt-card ${className ?? ''}`}
       style={{
         ...style,
+        ...tilt,
         backgroundImage: `url(${bgImage})`,
         backgroundSize: position.sh ? `auto ${position.sh}px` : 'cover',
         backgroundPosition: `-${position.x + focalOffset}px -${position.y}px`,
@@ -504,13 +521,33 @@ function Site({
     [s2Reveal.containerRef],
   );
 
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal:not(.in)');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('in');
+            io.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.12 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [page]);
+
   const jumpToService = useCallback((idx: number) => {
     setActiveServiceIdx(idx);
     window.setTimeout(() => scrollToId('growth-services'), 40);
   }, []);
 
   return (
-    <div className="bg-white">
+    <div className="page-enter bg-white">
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
       <Navbar page={page} navigate={navigate} onOpenBooking={() => setBookingOpen(true)} />
       <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)} />
@@ -560,6 +597,11 @@ function Site({
             className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/65 via-white/25 to-transparent md:from-white/40 md:via-transparent"
             aria-hidden="true"
           />
+          <span className="floaty absolute right-4 top-4 z-10 rounded-full bg-white/85 px-4 py-2 text-xs font-bold text-[#0E1F26] shadow-lg backdrop-blur md:right-7 md:top-7 md:text-sm">
+            ★ {CLINIC_INFO.rating} · {CLINIC_INFO.reviewCount} reviews
+          </span>
+          <span className="sparkle absolute right-[22%] top-[30%] z-10 text-2xl text-white drop-shadow" aria-hidden="true">✦</span>
+          <span className="sparkle absolute right-[10%] top-[52%] z-10 text-lg text-white drop-shadow" style={{ animationDelay: '0.9s' }} aria-hidden="true">✦</span>
           <p className="relative z-10 max-w-[260px] text-xs font-semibold leading-4 text-[#0E1F26] md:max-w-[340px] md:text-sm md:leading-5">
             {CLINIC_INFO.tagline}
             <br />
@@ -572,9 +614,11 @@ function Site({
                 Trusted Dentist in Vatva · 4.9 ★
               </span>
               <h1 className="text-[clamp(2.85rem,11vw,10.5rem)] font-bold leading-[0.82] tracking-tight text-[#0E1F26]">
-                Dental
+                <AnimatedWord word="Dental" delay={0.15} />
                 <br />
-                Care
+                <span className="text-shine">
+                  <AnimatedWord word="Care" delay={0.55} />
+                </span>
               </h1>
             </div>
             <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -599,7 +643,10 @@ function Site({
 
       )}
       {page === 'home' && (
-        <NextPage label="See treatments & 6 services" onClick={() => navigate('treatments')} />
+        <>
+          <Marquee />
+          <NextPage label="See treatments & 6 services" onClick={() => navigate('treatments')} />
+        </>
       )}
 
       {/* ---------------- Page 2 — Treatments ---------------- */}
@@ -879,7 +926,7 @@ function Site({
       {page === 'book' && <BookPage onOpenBooking={() => setBookingOpen(true)} />}
 
       {/* ---------------- Footer / Contact ---------------- */}
-      <footer id="contact" className="px-3 pb-4 pt-1.5 md:px-5 md:pb-6 md:pt-2">
+      <footer id="contact" className="reveal px-3 pb-4 pt-1.5 md:px-5 md:pb-6 md:pt-2">
         <div className="rounded-xl bg-[#0C232C] p-6 text-white md:rounded-2xl md:p-10">
           <div className="flex flex-col items-start justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-center">
             <div>
@@ -895,7 +942,7 @@ function Site({
               </div>
               <p className="mt-3 text-sm font-semibold text-teal-300">{CLINIC_INFO.tagline}</p>
               <p className="mt-1 text-xs font-medium text-white/65">
-                {CLINIC_INFO.rating} ★ · {CLINIC_INFO.reviewCount} Google Reviews · {CLINIC_INFO.location}
+                <Counter to={4.9} decimals={1} /> ★ · <Counter to={268} suffix="+" /> Google Reviews · {CLINIC_INFO.location}
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -956,7 +1003,7 @@ function Site({
 
 function PageHead({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
-    <header className="px-5 pb-2 pt-28 text-center md:pt-32">
+    <header className="reveal px-5 pb-2 pt-28 text-center md:pt-32">
       <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">{eyebrow}</p>
       <h1 className="mx-auto mt-3 max-w-3xl text-[clamp(2.2rem,6vw,4rem)] font-bold leading-[0.95] tracking-tight text-[#0E1F26]">
         {title}
@@ -967,11 +1014,11 @@ function PageHead({ eyebrow, title }: { eyebrow: string; title: string }) {
 
 function NextPage({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <div className="px-3 pb-1.5 pt-1.5 md:px-5 md:pb-2 md:pt-2">
+    <div className="reveal px-3 pb-1.5 pt-1.5 md:px-5 md:pb-2 md:pt-2">
       <button
         type="button"
         onClick={onClick}
-        className="group flex w-full items-center justify-between rounded-xl bg-[#0C232C] px-6 py-6 text-left text-white transition-all hover:bg-[#1D7A8A] md:rounded-2xl md:px-8"
+        className="shine glow-pulse group flex w-full items-center justify-between rounded-xl bg-[#0C232C] px-6 py-6 text-left text-white transition-all hover:bg-[#1D7A8A] md:rounded-2xl md:px-8"
       >
         <span className="text-xl font-bold md:text-3xl">{label}</span>
         <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-white text-lg transition-transform group-hover:translate-x-1 md:h-14 md:w-14">
@@ -1079,5 +1126,98 @@ export default function App() {
       showSplash={showSplash}
       setShowSplash={setShowSplash}
     />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Animated text, marquee, counters                                    */
+/* ------------------------------------------------------------------ */
+
+function AnimatedWord({ word, delay = 0 }: { word: string; delay?: number }) {
+  return (
+    <span aria-label={word}>
+      {word.split('').map((ch, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className="letter"
+          style={{ animationDelay: `${delay + i * 0.055}s` }}
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Marquee() {
+  const items = [
+    'Dental Implants',
+    'Smile Makeover',
+    'Teeth Whitening',
+    'Braces Consult',
+    'Root Canal',
+    'Clear Aligners',
+    'Checkup & Cleaning',
+    '4.9 ★ · 268+ Google Reviews',
+  ];
+  const row = [...items, ...items];
+  return (
+    <div className="marquee px-1 py-4" aria-hidden="true">
+      <div className="marquee-track">
+        {[0, 1].map((half) => (
+          <span key={half} className="inline-flex items-center">
+            {row.map((item, i) => (
+              <span
+                key={`${half}-${i}`}
+                className="mx-5 inline-flex items-center gap-10 text-lg font-bold uppercase tracking-tight text-[#0E1F26]/70 md:text-2xl"
+              >
+                {item}
+                <span className="text-[#1D7A8A]">✦</span>
+              </span>
+            ))}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Counter({ to, decimals = 0, suffix = '' }: { to: number; decimals?: number; suffix?: string }) {
+  const [val, setVal] = useState(0);
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVal(to);
+      return;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (now: number) => {
+          const q = Math.min(1, (now - start) / 1400);
+          setVal(to * (1 - Math.pow(1 - q, 3)));
+          if (q < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [to]);
+  return (
+    <span ref={ref}>
+      {val.toFixed(decimals)}
+      {suffix}
+    </span>
   );
 }

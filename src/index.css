@@ -35,3 +35,70 @@
 .animate-fade-up {
   animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* ---------- graphics & dynamics layer ---------- */
+@keyframes letterRise {
+  from { opacity: 0; transform: translateY(0.55em) rotate(4deg); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.letter { display: inline-block; animation: letterRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes shineSweep {
+  0% { background-position: 120% 50%; }
+  55%, 100% { background-position: -40% 50%; }
+}
+.text-shine {
+  background: linear-gradient(100deg, #0e1f26 38%, #1d7a8a 50%, #7fd1c0 54%, #0e1f26 66%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shineSweep 4.5s ease-in-out 1.2s infinite;
+}
+@keyframes marqueeMove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { overflow: hidden; white-space: nowrap; }
+.marquee-track { display: inline-flex; animation: marqueeMove 26s linear infinite; will-change: transform; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-10px) rotate(2deg); }
+}
+.floaty { animation: floaty 4.5s ease-in-out infinite; }
+.floaty-slow { animation: floaty 6.5s ease-in-out infinite reverse; }
+@keyframes sparklePulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.8) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+}
+.sparkle { animation: sparklePulse 2.8s ease-in-out infinite; }
+.tilt-card { transform-style: preserve-3d; will-change: transform; }
+.tilt-card::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.35), transparent 55%);
+  opacity: 0; transition: opacity 0.3s;
+}
+.tilt-card:hover::after { opacity: 1; }
+.shine { position: relative; overflow: hidden; }
+.shine::before {
+  content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.45) 50%, transparent 58%);
+  transform: translateX(-130%); transition: transform 0.9s ease;
+}
+.shine:hover::before { transform: translateX(130%); }
+.reveal { opacity: 0; transform: translateY(28px); }
+.reveal.in {
+  opacity: 1; transform: none;
+  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1), transform 0.75s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: pageEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes borderGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(29,122,138,0.0); }
+  50% { box-shadow: 0 18px 44px -18px rgba(29,122,138,0.55); }
+}
+.glow-pulse { animation: borderGlow 3.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .letter, .text-shine, .marquee-track, .floaty, .floaty-slow, .sparkle,
+  .page-enter, .glow-pulse { animation: none !important; }
+  .reveal { opacity: 1; transform: none; }
+  .shine::before { display: none; }
+}
